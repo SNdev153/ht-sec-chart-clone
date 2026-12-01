@@ -1,220 +1,101 @@
 //+------------------------------------------------------------------+
 //| HT_Sec_Chart_Clone_Sub.mq4                                       |
-//| Realtime seconds-chart indicator for MT4 (no historical replay).  |
+//| Realtime seconds candles in a separate MT4 indicator window.     |
 //+------------------------------------------------------------------+
-#property copyright "ICT ASSET LOGIC"
-#property version   "4.00"
 #property strict
 #property indicator_separate_window
-#property indicator_buffers 3
+#property indicator_buffers 2
 
-// Applied price
-// Screenshot label: 中央値 / Bid / Ask
-enum ENUM_SEC_APPLIED_PRICE
-  {
-   SEC_PRICE_MEDIAN = 0,
-   SEC_PRICE_BID    = 1,
-   SEC_PRICE_ASK    = 2
-  };
-
-//--- 【基本設定】
-input string                 InpGrpBasic          = "【基本設定】";
-input ENUM_SEC_APPLIED_PRICE InpAppliedPrice      = SEC_PRICE_MEDIAN;
-input int                    InpBarSeconds        = 10;
-input int                    InpDisplayBars       = 500;
-input color                  InpBullColor         = clrCrimson;
-input color                  InpBearColor         = clrSkyBlue;
-input color                  InpDojiColor         = clrWhite;
-input double                 InpMinRangePips      = 10.0;
-
-//--- 【縦軸】
-input string                 InpGrpVAxis          = "【縦軸】";
-input bool                   InpShowTimeGrid      = true;
-input int                    InpTimeGridMin       = 5;
-input color                  InpTimeGridColor     = clrDimGray;
-input ENUM_LINE_STYLE        InpTimeGridStyle     = STYLE_DOT;
-input bool                   InpAutoTimeDiff      = true;
-input int                    InpManualTimeDiffHr  = 6;
-input color                  InpTimeTextColor     = clrWhite;
-
-//--- 【横軸】
-input string                 InpGrpHAxis          = "【横軸】";
-input bool                   InpShowPriceGrid     = true;
-input double                 InpPriceGridPips     = 50.0;
-input color                  InpPriceGridColor    = clrDimGray;
-input ENUM_LINE_STYLE        InpPriceGridStyle    = STYLE_DOT;
-input color                  InpHAxisTextColor    = clrBlack;
-input color                  InpHAxisBackground   = clrSilver;
-
-//--- 【補助スケール】
-input string                 InpGrpAuxScale       = "【補助スケール】";
-input bool                   InpShowAuxScale      = true;
-input color                  InpAuxScaleColor     = clrWhite;
-input double                 InpAuxScalePitchPips = 5.0;
-input int                    InpAuxScaleLength    = 1;
-
-//--- 【オブジェクト同期】
-input string                 InpGrpObjSync        = "【オブジェクト同期】";
-input bool                   InpSyncHLine         = true;
-input string                 InpHLineKeyword      = "Horizontal Line";
-input bool                   InpSyncTLine         = true;
-input string                 InpTLineKeyword      = "Trendline";
-
-//--- 【セットアップサイン】
-input string                 InpGrpSetupSign      = "【セットアップサイン】";
-input string                 InpSubCase1          = "<< Case1 >>";
-input double                 InpCase1Pips         = 4.0;
-input int                    InpCase1Bars         = 3;
-input color                  InpCase1UpColor      = clrRed;
-input color                  InpCase1DnColor      = clrDodgerBlue;
-input int                    InpCase1UpCode       = 241;
-input int                    InpCase1DnCode       = 242;
-input int                    InpCase1Size         = 1;
-input double                 InpCase1GapPips      = 5.0;
-input string                 InpSubCase2          = "<< Case2 >>";
-input double                 InpCase2Pips         = 3.0;
-input int                    InpCase2Bars         = 1;
-input color                  InpCase2UpColor      = clrRed;
-input color                  InpCase2DnColor      = clrDodgerBlue;
-input int                    InpCase2UpCode       = 233;
-input int                    InpCase2DnCode       = 234;
-input int                    InpCase2Size         = 1;
-input double                 InpCase2GapPips      = 7.0;
-input bool                   InpSetupSoundEnable  = true;
-input string                 InpSetupSoundFile    = "expert.wav";
-input string                 InpSetupCustomSound  = "ファイル名.wav";
-
-//--- 【連続出現サイン】
-input string                 InpGrpStreakSign     = "【連続出現サイン】";
-input bool                   InpStreakSignEnable  = false;
-input int                    InpStreakSignBars    = 3;
-input color                  InpStreakUpColor     = clrRed;
-input color                  InpStreakDnColor     = clrDodgerBlue;
-input int                    InpStreakUpCode      = 225;
-input int                    InpStreakDnCode      = 226;
-input int                    InpStreakSize        = 0;
-input double                 InpStreakGapPips     = 9.0;
-input bool                   InpStreakSoundEnable = true;
-input string                 InpStreakSoundFile   = "tick.wav";
-input string                 InpStreakCustomSound = "ファイル名.wav";
-
-//--- 【値動き情報】
-input string                 InpGrpTickInfo       = "【値動き情報】";
-input bool                   InpShowTickInfo      = true;
-input int                    InpInfoX             = 0;
-input int                    InpInfoY             = 0;
-input double                 InpScalePixPerPips   = 10.0;
-input color                  InpGraphUpColor      = clrRed;
-input color                  InpGraphDnColor      = clrDodgerBlue;
-input color                  InpGraphBorderHiCol  = clrYellow;
-input double                 InpInfoPipsThresh    = 1.5;
-input color                  InpCountNormColor    = clrLightGray;
-input color                  InpCountHiColor      = clrYellow;
-input int                    InpInfoCountThresh   = 5;
-
-//--- 【EA連携設定】
-input string                 InpGrpEASync         = "【EA連携設定】";
-input bool                   InpEnableGVSync      = true;
-
-// Hidden buffers keep a stable price scale in the subwindow.
-double g_buf_hi[];
-double g_buf_lo[];
-double g_buf_cur[];
+input int   InpBarSeconds   = 10;
+input int   InpDisplayBars  = 500;
+input color InpBullColor    = clrCrimson;
+input color InpBearColor    = clrSkyBlue;
+input color InpDojiColor    = clrWhite;
+input double InpMinRangePips = 10.0;
 
 struct SecBar
   {
    datetime bar_time;
-   double open;
-   double high;
-   double low;
-   double close;
-   int ticks;
-   int case1_dir;
-   int case2_dir;
-   int streak_dir;
-  };
-
-struct TickItem
-  {
-   datetime time_sec;
-   uint tick_ms;
-   double price;
-   int dir;
+   double   open;
+   double   high;
+   double   low;
+   double   close;
+   int      samples;
   };
 
 SecBar   g_bars[];
-TickItem g_ticks[];
-string   g_pfx="";
-string   g_gv_prefix="";
-string   g_short_name="";
-double   g_pip_size=0.0;
+double   g_scale_high=0.0;
+double   g_scale_low=0.0;
 double   g_last_price=0.0;
-double   g_scale_hi=0.0;
-double   g_scale_lo=0.0;
-datetime g_last_server_time=0;
-uint     g_last_arrival_ms=0;
-long     g_last_tick_msc=0;
-int      g_cur_streak=0;
-int      g_cur_dir=0;
+double   g_pip_size=0.0;
 int      g_rates_total=0;
+int      g_streak=0;
+int      g_direction=0;
+long     g_last_tick_msc=0;
+datetime g_quote_time=0;
+uint     g_quote_arrival_ms=0;
+string   g_short_name="";
+string   g_object_prefix="";
+string   g_gv_prefix="";
+
+double g_scale_high_buffer[];
+double g_scale_low_buffer[];
 
 //+------------------------------------------------------------------+
-double ResolvePipSize()
+int BarSeconds()
   {
-   if(_Digits==3 || _Digits==5) return(_Point*10.0);
-   return(_Point);
+   if(InpBarSeconds<1) return(1);
+   return(InpBarSeconds);
   }
 
 //+------------------------------------------------------------------+
-double ReadLivePrice()
+int DisplayBars()
   {
-   MqlTick tick;
-   if(!SymbolInfoTick(_Symbol,tick)) return(0.0);
-   if(InpAppliedPrice==SEC_PRICE_BID) return(tick.bid);
-   if(InpAppliedPrice==SEC_PRICE_ASK) return(tick.ask);
-   if(tick.bid<=0.0 || tick.ask<=0.0) return(0.0);
-   return((tick.bid+tick.ask)*0.5);
+   if(InpDisplayBars<1) return(1);
+   return(InpDisplayBars);
   }
 
 //+------------------------------------------------------------------+
-datetime BucketTime(datetime t)
+double ReadPrice(const MqlTick &tick)
   {
-   int seconds=InpBarSeconds;
-   if(seconds<1) seconds=1;
-   return((datetime)(t-(t%seconds)));
+   if(tick.bid<=0.0) return(0.0);
+   return(tick.bid);
   }
 
 //+------------------------------------------------------------------+
-void InitBar(SecBar &bar,datetime t,double price)
+datetime BucketTime(const datetime value)
   {
-   bar.bar_time=t;
+   int seconds=BarSeconds();
+   return((datetime)(value-(value%seconds)));
+  }
+
+//+------------------------------------------------------------------+
+void InitBar(SecBar &bar,const datetime start,const double price)
+  {
+   bar.bar_time=start;
    bar.open=price;
    bar.high=price;
    bar.low=price;
    bar.close=price;
-   bar.ticks=0;
-   bar.case1_dir=0;
-   bar.case2_dir=0;
-   bar.streak_dir=0;
+   bar.samples=0;
   }
 
 //+------------------------------------------------------------------+
 void TrimBars()
   {
-   int keep=InpDisplayBars;
-   if(keep<10) keep=10;
    int count=ArraySize(g_bars);
+   int keep=DisplayBars();
    if(count<=keep) return;
-   int drop=count-keep;
-   for(int i=0;i<keep;i++) g_bars[i]=g_bars[i+drop];
+   int remove=count-keep;
+   for(int i=0;i<keep;i++) g_bars[i]=g_bars[i+remove];
    ArrayResize(g_bars,keep);
   }
 
 //+------------------------------------------------------------------+
-void AddPriceToBar(datetime t,double price)
+void AddPrice(const datetime value,const double price)
   {
-   if(price<=0.0 || t<=0) return;
-   datetime bucket=BucketTime(t);
+   if(value<=0 || price<=0.0) return;
+   datetime bucket=BucketTime(value);
    int count=ArraySize(g_bars);
    if(count==0)
      {
@@ -224,417 +105,276 @@ void AddPriceToBar(datetime t,double price)
    else if(bucket>g_bars[count-1].bar_time)
      {
       double prior=g_bars[count-1].close;
-      datetime next=g_bars[count-1].bar_time+(datetime)MathMax(1,InpBarSeconds);
+      int seconds=BarSeconds();
+      datetime next=g_bars[count-1].bar_time+(datetime)seconds;
       while(next<bucket)
         {
          int n=ArraySize(g_bars);
          ArrayResize(g_bars,n+1);
          InitBar(g_bars[n],next,prior);
-         g_bars[n].ticks=0;
-         next+=(datetime)MathMax(1,InpBarSeconds);
+         next+=(datetime)seconds;
         }
       int n=ArraySize(g_bars);
       ArrayResize(g_bars,n+1);
       InitBar(g_bars[n],bucket,prior);
-      g_bars[n].high=MathMax(prior,price);
-      g_bars[n].low=MathMin(prior,price);
-      g_bars[n].close=price;
      }
-   else
+   else if(bucket<g_bars[count-1].bar_time)
      {
-      int last=count-1;
-      if(bucket<g_bars[last].bar_time) return;
-      if(price>g_bars[last].high) g_bars[last].high=price;
-      if(price<g_bars[last].low) g_bars[last].low=price;
-      g_bars[last].close=price;
+      return;
      }
-   int last_idx=ArraySize(g_bars)-1;
-   g_bars[last_idx].ticks++;
+
+   int last=ArraySize(g_bars)-1;
+   if(price>g_bars[last].high) g_bars[last].high=price;
+   if(price<g_bars[last].low)  g_bars[last].low=price;
+   g_bars[last].close=price;
+   g_bars[last].samples++;
    g_last_price=price;
    TrimBars();
   }
 
 //+------------------------------------------------------------------+
-void AddTickSample(datetime t,uint tick_ms,double price)
-  {
-   if(price<=0.0 || t<=0) return;
-   if(g_last_tick_msc>0 && (long)tick_ms==g_last_tick_msc) return;
-   int dir=0;
-   if(g_last_price>0.0)
-     {
-      if(price>g_last_price) dir=1;
-      else if(price<g_last_price) dir=-1;
-     }
-   AddPriceToBar(t,price);
-   if(dir!=0)
-     {
-      if(dir==g_cur_dir) g_cur_streak++;
-      else { g_cur_dir=dir; g_cur_streak=1; }
-     }
-   else if(g_cur_dir==0) g_cur_streak=0;
-   int n=ArraySize(g_ticks);
-   if(n>=1200)
-     {
-      for(int i=1;i<n;i++) g_ticks[i-1]=g_ticks[i];
-      n--;
-      ArrayResize(g_ticks,n);
-     }
-   ArrayResize(g_ticks,n+1);
-   g_ticks[n].time_sec=t;
-   g_ticks[n].tick_ms=tick_ms;
-   g_ticks[n].price=price;
-   g_ticks[n].dir=dir;
-   g_last_tick_msc=(long)tick_ms;
-   g_last_server_time=t;
-   g_last_arrival_ms=GetTickCount();
-  }
-
-//+------------------------------------------------------------------+
-void EvaluateSignals(int idx)
+void UpdateScale()
   {
    int count=ArraySize(g_bars);
-   if(idx<0 || idx>=count) return;
-   int n1=InpCase1Bars; if(n1<1) n1=1;
-   if(idx>=n1-1)
-     {
-      bool up=true,down=true;
-      for(int k=0;k<n1;k++)
-        {
-         SecBar b=g_bars[idx-k];
-         if(b.close<=b.open) up=false;
-         if(b.close>=b.open) down=false;
-        }
-      double delta=(g_bars[idx].close-g_bars[idx-n1+1].open)/g_pip_size;
-      if(up && delta>=InpCase1Pips) g_bars[idx].case1_dir=1;
-      else if(down && -delta>=InpCase1Pips) g_bars[idx].case1_dir=-1;
-     }
-   int n2=InpCase2Bars; if(n2<1) n2=1;
-   if(idx>=n2-1)
-     {
-      double delta=(g_bars[idx].close-g_bars[idx-n2+1].open)/g_pip_size;
-      if(delta>=InpCase2Pips) g_bars[idx].case2_dir=1;
-      else if(-delta>=InpCase2Pips) g_bars[idx].case2_dir=-1;
-     }
-   int ns=InpStreakSignBars; if(ns<1) ns=1;
-   if(InpStreakSignEnable && idx>=ns-1)
-     {
-      bool up=true,down=true;
-      for(int j=0;j<ns;j++)
-        {
-         SecBar b=g_bars[idx-j];
-         if(b.close<=b.open) up=false;
-         if(b.close>=b.open) down=false;
-        }
-      if(up) g_bars[idx].streak_dir=1;
-      else if(down) g_bars[idx].streak_dir=-1;
-     }
-  }
-
-//+------------------------------------------------------------------+
-void UpdateScale(double price,double &low,double &high)
-  {
-   int count=ArraySize(g_bars);
-   int show=InpDisplayBars; if(show<1) show=1;
-   int start=count-show; if(start<0) start=0;
-   low=DBL_MAX; high=-DBL_MAX;
-   for(int i=start;i<count;i++)
+   if(count<=0) return;
+   int first=count-DisplayBars();
+   if(first<0) first=0;
+   double low=DBL_MAX;
+   double high=-DBL_MAX;
+   for(int i=first;i<count;i++)
      {
       if(g_bars[i].low<low) low=g_bars[i].low;
       if(g_bars[i].high>high) high=g_bars[i].high;
      }
-   if(low==DBL_MAX || high==-DBL_MAX) { low=price; high=price; }
-   double minspan=InpMinRangePips*g_pip_size;
-   if(minspan<_Point*10.0) minspan=_Point*10.0;
-   if(high-low<minspan) { double mid=(high+low)*0.5; high=mid+minspan*0.5; low=mid-minspan*0.5; }
-   double pad=(high-low)*0.05;
-   if(pad<_Point*2.0) pad=_Point*2.0;
-   high+=pad; low-=pad;
-   g_scale_hi=high; g_scale_lo=low;
+   if(low==DBL_MAX || high==-DBL_MAX) return;
+
+   double minimum=InpMinRangePips*g_pip_size;
+   if(minimum<_Point*10.0) minimum=_Point*10.0;
+   if(high-low<minimum)
+     {
+      double middle=(high+low)*0.5;
+      high=middle+minimum*0.5;
+      low=middle-minimum*0.5;
+     }
+   double padding=(high-low)*0.05;
+   if(padding<_Point*2.0) padding=_Point*2.0;
+   high+=padding;
+   low-=padding;
+   if(low<=0.0) low=_Point;
+   if(high<=low) high=low+minimum;
+   g_scale_high=high;
+   g_scale_low=low;
   }
 
 //+------------------------------------------------------------------+
 int SubWindow()
   {
-   int w=ChartWindowFind(0,g_short_name);
-   if(w<1) w=WindowFind(g_short_name);
-   return(w);
+   int window=ChartWindowFind(0,g_short_name);
+   if(window<1) window=WindowFind(g_short_name);
+   return(window);
   }
 
 //+------------------------------------------------------------------+
-void PutTrend(string name,int win,datetime t1,double p1,datetime t2,double p2,
-              color col,int width,ENUM_LINE_STYLE style,bool back=false,bool ray=false)
+void PutTrend(const string name,const int window,const datetime t1,
+              const double p1,const datetime t2,const double p2,
+              const color line_color,const int width)
   {
-   if(win<1) return;
+   if(window<1) return;
    if(ObjectFind(0,name)<0)
      {
-      if(!ObjectCreate(0,name,OBJ_TREND,win,t1,p1,t2,p2)) return;
+      if(!ObjectCreate(0,name,OBJ_TREND,window,t1,p1,t2,p2)) return;
       ObjectSetInteger(0,name,OBJPROP_SELECTABLE,false);
       ObjectSetInteger(0,name,OBJPROP_RAY_LEFT,false);
+      ObjectSetInteger(0,name,OBJPROP_RAY_RIGHT,false);
      }
-   else { ObjectMove(0,name,0,t1,p1); ObjectMove(0,name,1,t2,p2); }
-   ObjectSetInteger(0,name,OBJPROP_COLOR,col);
+   else
+     {
+      ObjectMove(0,name,0,t1,p1);
+      ObjectMove(0,name,1,t2,p2);
+     }
+   ObjectSetInteger(0,name,OBJPROP_COLOR,line_color);
    ObjectSetInteger(0,name,OBJPROP_WIDTH,width);
-   ObjectSetInteger(0,name,OBJPROP_STYLE,style);
-   ObjectSetInteger(0,name,OBJPROP_BACK,back);
-   ObjectSetInteger(0,name,OBJPROP_RAY_RIGHT,ray);
+   ObjectSetInteger(0,name,OBJPROP_STYLE,STYLE_SOLID);
   }
 
 //+------------------------------------------------------------------+
-void PutArrow(string name,int win,datetime t,double price,int code,color col,int size)
+void PutBody(const string name,const int window,const datetime t1,
+             const double top,const datetime t2,const double bottom,
+             const color body_color)
   {
-   if(win<1 || price<=0.0) return;
+   if(window<1) return;
    if(ObjectFind(0,name)<0)
      {
-      if(!ObjectCreate(0,name,OBJ_ARROW,win,t,price)) return;
+      if(!ObjectCreate(0,name,OBJ_RECTANGLE,window,t1,top,t2,bottom)) return;
       ObjectSetInteger(0,name,OBJPROP_SELECTABLE,false);
+      ObjectSetInteger(0,name,OBJPROP_BACK,false);
      }
-   else ObjectMove(0,name,0,t,price);
-   ObjectSetInteger(0,name,OBJPROP_ARROWCODE,MathMax(33,MathMin(255,code)));
-   ObjectSetInteger(0,name,OBJPROP_COLOR,col);
-   ObjectSetInteger(0,name,OBJPROP_WIDTH,MathMax(1,size+1));
+   else
+     {
+      ObjectMove(0,name,0,t1,top);
+      ObjectMove(0,name,1,t2,bottom);
+     }
+   ObjectSetInteger(0,name,OBJPROP_COLOR,body_color);
+   ObjectSetInteger(0,name,OBJPROP_FILL,true);
+   ObjectSetInteger(0,name,OBJPROP_WIDTH,1);
   }
 
 //+------------------------------------------------------------------+
-void PutLabel(string name,int win,int x,int y,string text,color col,int size)
+void PutLabel(const string name,const int window,const int corner,
+              const int x,const int y,const string text,const color text_color)
   {
-   if(win<1) return;
+   if(window<1) return;
    if(ObjectFind(0,name)<0)
      {
-      if(!ObjectCreate(0,name,OBJ_LABEL,win,0,0)) return;
+      if(!ObjectCreate(0,name,OBJ_LABEL,window,0,0)) return;
       ObjectSetInteger(0,name,OBJPROP_SELECTABLE,false);
-      ObjectSetInteger(0,name,OBJPROP_CORNER,CORNER_LEFT_UPPER);
+      ObjectSetInteger(0,name,OBJPROP_HIDDEN,true);
+      ObjectSetString(0,name,OBJPROP_FONT,"Arial");
+      ObjectSetInteger(0,name,OBJPROP_FONTSIZE,9);
      }
+   ObjectSetInteger(0,name,OBJPROP_CORNER,corner);
    ObjectSetInteger(0,name,OBJPROP_XDISTANCE,x);
    ObjectSetInteger(0,name,OBJPROP_YDISTANCE,y);
-   ObjectSetInteger(0,name,OBJPROP_COLOR,col);
-   ObjectSetInteger(0,name,OBJPROP_FONTSIZE,size);
-   ObjectSetString(0,name,OBJPROP_FONT,"Arial");
+   ObjectSetInteger(0,name,OBJPROP_COLOR,text_color);
    ObjectSetString(0,name,OBJPROP_TEXT,text);
   }
 
 //+------------------------------------------------------------------+
-void SyncObjects(int win,datetime left_t,datetime right_t,double low,double high)
+void WriteGlobals(const double price)
   {
-   int total=ObjectsTotal(0,-1,-1);
-   int out=0;
-   for(int i=0;i<total;i++)
-     {
-      string name=ObjectName(0,i);
-      if(StringFind(name,g_pfx)==0) continue;
-      if(ObjectFind(0,name)!=0) continue;
-      long type=ObjectGetInteger(0,name,OBJPROP_TYPE);
-      if(InpSyncHLine && type==OBJ_HLINE &&
-         (StringLen(InpHLineKeyword)==0 || StringFind(name,InpHLineKeyword)>=0))
-        {
-         double p=ObjectGetDouble(0,name,OBJPROP_PRICE1);
-         if(p>=low && p<=high)
-           {
-            color c=(color)ObjectGetInteger(0,name,OBJPROP_COLOR);
-            int width=(int)ObjectGetInteger(0,name,OBJPROP_WIDTH);
-            ENUM_LINE_STYLE st=(ENUM_LINE_STYLE)ObjectGetInteger(0,name,OBJPROP_STYLE);
-            PutTrend(g_pfx+"SYNC_"+IntegerToString(out++),win,left_t,p,right_t,p,c,width,st,true,true);
-           }
-        }
-      else if(InpSyncTLine && type==OBJ_TREND &&
-              (StringLen(InpTLineKeyword)==0 || StringFind(name,InpTLineKeyword)>=0))
-        {
-         datetime t1=(datetime)ObjectGetInteger(0,name,OBJPROP_TIME1);
-         datetime t2=(datetime)ObjectGetInteger(0,name,OBJPROP_TIME2);
-         double p1=ObjectGetDouble(0,name,OBJPROP_PRICE1);
-         double p2=ObjectGetDouble(0,name,OBJPROP_PRICE2);
-         color c=(color)ObjectGetInteger(0,name,OBJPROP_COLOR);
-         int width=(int)ObjectGetInteger(0,name,OBJPROP_WIDTH);
-         ENUM_LINE_STYLE st=(ENUM_LINE_STYLE)ObjectGetInteger(0,name,OBJPROP_STYLE);
-         bool ray=(bool)ObjectGetInteger(0,name,OBJPROP_RAY_RIGHT);
-         PutTrend(g_pfx+"SYNC_"+IntegerToString(out++),win,t1,p1,t2,p2,c,width,st,true,ray);
-        }
-     }
-   for(int j=out;j<500;j++) ObjectDelete(0,g_pfx+"SYNC_"+IntegerToString(j));
-  }
+   if(price<=0.0 || ArraySize(g_bars)<=0) return;
+   int last=ArraySize(g_bars)-1;
+   double pips=MathAbs(price-g_bars[last].open)/g_pip_size;
+   double elapsed=(double)(TimeCurrent()-g_bars[last].bar_time);
+   if(elapsed<1.0) elapsed=1.0;
+   double tps=(double)g_bars[last].samples/elapsed;
+   int score=0;
+   if(g_streak>=5) score++;
+   if(pips>=1.0) score++;
+   datetime updated=TimeCurrent();
+   if(updated<=0) updated=TimeLocal();
 
-//+------------------------------------------------------------------+
-void WriteGV(double price,double pips,double tps,bool breakout,int score)
-  {
-   if(!InpEnableGVSync || price<=0.0) return;
    GlobalVariableSet(g_gv_prefix+"BID",price);
-   GlobalVariableSet(g_gv_prefix+"STREAK",(double)g_cur_streak);
-   GlobalVariableSet(g_gv_prefix+"DIR",(double)g_cur_dir);
+   GlobalVariableSet(g_gv_prefix+"STREAK",(double)g_streak);
+   GlobalVariableSet(g_gv_prefix+"DIR",(double)g_direction);
    GlobalVariableSet(g_gv_prefix+"PIPS",pips);
    GlobalVariableSet(g_gv_prefix+"TPS",tps);
-   GlobalVariableSet(g_gv_prefix+"BRK60",breakout ? 1.0 : 0.0);
+   GlobalVariableSet(g_gv_prefix+"BRK60",0.0);
    GlobalVariableSet(g_gv_prefix+"SCORE",(double)score);
-   GlobalVariableSet(g_gv_prefix+"BAR_SEC",(double)InpBarSeconds);
-   GlobalVariableSet(g_gv_prefix+"UPDATED",(double)TimeCurrent());
+   GlobalVariableSet(g_gv_prefix+"BAR_SEC",(double)BarSeconds());
+   GlobalVariableSet(g_gv_prefix+"UPDATED",(double)updated);
   }
 
 //+------------------------------------------------------------------+
-void Render(double price)
+void FillScaleBuffers(const int rates_total)
+  {
+   if(rates_total<=0 || g_scale_high<=0.0 || g_scale_low<=0.0) return;
+   int limit=rates_total;
+   if(ArraySize(g_scale_high_buffer)<limit) limit=ArraySize(g_scale_high_buffer);
+   if(ArraySize(g_scale_low_buffer)<limit) limit=ArraySize(g_scale_low_buffer);
+   for(int i=0;i<limit;i++)
+     {
+      g_scale_high_buffer[i]=g_scale_high;
+      g_scale_low_buffer[i]=g_scale_low;
+     }
+  }
+
+//+------------------------------------------------------------------+
+void Render(const double price)
   {
    int count=ArraySize(g_bars);
-   if(count<1 || price<=0.0) return;
-   int win=SubWindow();
-   if(win<1) return;
-   double low,high;
-   UpdateScale(price,low,high);
-   int sec=InpBarSeconds; if(sec<1) sec=1;
-   datetime left=g_bars[0].bar_time-(datetime)(sec*10);
-   datetime right=g_bars[count-1].bar_time+(datetime)(sec*10);
-   datetime center_offset=(datetime)(sec/2);
+   int window=SubWindow();
+   if(count<=0 || price<=0.0 || window<1) return;
+   UpdateScale();
+   if(g_scale_high<=0.0 || g_scale_low<=0.0) return;
+
+   int first=count-DisplayBars();
+   if(first<0) first=0;
+   int seconds=BarSeconds();
+   datetime left=g_bars[first].bar_time-(datetime)seconds;
+   datetime right=g_bars[count-1].bar_time+(datetime)(seconds*2);
    double min_body=_Point*2.0;
-   int first=count-InpDisplayBars; if(first<0) first=0;
+
    for(int i=first;i<count;i++)
      {
-      SecBar b=g_bars[i];
-      datetime center=b.bar_time+center_offset;
-      color c=InpDojiColor;
-      if(b.close>b.open) c=InpBullColor;
-      else if(b.close<b.open) c=InpBearColor;
-      double top=MathMax(b.open,b.close),bottom=MathMin(b.open,b.close);
-      if(top-bottom<min_body) { double mid=(top+bottom)*0.5; top=mid+min_body*0.5; bottom=mid-min_body*0.5; }
+      SecBar bar=g_bars[i];
+      datetime center=bar.bar_time+(datetime)(seconds/2);
+      double top=MathMax(bar.open,bar.close);
+      double bottom=MathMin(bar.open,bar.close);
+      color candle_color=InpDojiColor;
+      if(bar.close>bar.open) candle_color=InpBullColor;
+      else if(bar.close<bar.open) candle_color=InpBearColor;
+      if(top-bottom<min_body)
+        {
+         double middle=(top+bottom)*0.5;
+         top=middle+min_body*0.5;
+         bottom=middle-min_body*0.5;
+        }
+
       string id=IntegerToString(i-first);
-      PutTrend(g_pfx+"W_"+id,win,center,b.low,center,b.high,c,1,STYLE_SOLID);
-      PutTrend(g_pfx+"B1_"+id,win,b.bar_time,top,b.bar_time+(datetime)sec,top,c,3,STYLE_SOLID);
-      PutTrend(g_pfx+"B2_"+id,win,b.bar_time,bottom,b.bar_time+(datetime)sec,bottom,c,3,STYLE_SOLID);
-      if(b.case1_dir!=0)
-        {
-         bool up=(b.case1_dir>0);
-         PutArrow(g_pfx+"C1_"+id,win,center,up ? b.low-InpCase1GapPips*g_pip_size : b.high+InpCase1GapPips*g_pip_size,
-                  up ? InpCase1UpCode : InpCase1DnCode,up ? InpCase1UpColor : InpCase1DnColor,InpCase1Size);
-        }
-      if(b.case2_dir!=0)
-        {
-         bool up=(b.case2_dir>0);
-         PutArrow(g_pfx+"C2_"+id,win,center,up ? b.low-InpCase2GapPips*g_pip_size : b.high+InpCase2GapPips*g_pip_size,
-                  up ? InpCase2UpCode : InpCase2DnCode,up ? InpCase2UpColor : InpCase2DnColor,InpCase2Size);
-        }
-      if(InpStreakSignEnable && b.streak_dir!=0)
-        {
-         bool up=(b.streak_dir>0);
-         PutArrow(g_pfx+"ST_"+id,win,center,up ? b.low-InpStreakGapPips*g_pip_size : b.high+InpStreakGapPips*g_pip_size,
-                  up ? InpStreakUpCode : InpStreakDnCode,up ? InpStreakUpColor : InpStreakDnColor,InpStreakSize);
-        }
+      PutTrend(g_object_prefix+"W_"+id,window,center,bar.low,center,bar.high,candle_color,1);
+      PutBody(g_object_prefix+"B_"+id,window,bar.bar_time,top,
+              bar.bar_time+(datetime)seconds,bottom,candle_color);
      }
-   for(int k=count-first;k<InpDisplayBars;k++)
+
+   for(int stale=count-first;stale<DisplayBars();stale++)
      {
-      ObjectDelete(0,g_pfx+"W_"+IntegerToString(k));
-      ObjectDelete(0,g_pfx+"B1_"+IntegerToString(k));
-      ObjectDelete(0,g_pfx+"B2_"+IntegerToString(k));
-      ObjectDelete(0,g_pfx+"C1_"+IntegerToString(k));
-      ObjectDelete(0,g_pfx+"C2_"+IntegerToString(k));
-      ObjectDelete(0,g_pfx+"ST_"+IntegerToString(k));
+      ObjectDelete(0,g_object_prefix+"W_"+IntegerToString(stale));
+      ObjectDelete(0,g_object_prefix+"B_"+IntegerToString(stale));
      }
-   int grid=0;
-   if(InpShowPriceGrid && InpPriceGridPips>0.0)
-     {
-      double step=InpPriceGridPips*g_pip_size;
-      double p=MathCeil(low/step)*step;
-      while(p<=high && grid<100)
-        {
-         PutTrend(g_pfx+"HG_"+IntegerToString(grid++),win,left,p,right,p,InpPriceGridColor,1,InpPriceGridStyle,true,false);
-         p+=step;
-        }
-     }
-   for(int g=grid;g<100;g++) ObjectDelete(0,g_pfx+"HG_"+IntegerToString(g));
-   if(InpShowAuxScale && InpAuxScalePitchPips>0.0)
-     {
-      int aux=0;
-      double step=InpAuxScalePitchPips*g_pip_size;
-      double p=MathCeil(low/step)*step;
-      int tf=PeriodSeconds(); if(tf<1) tf=60;
-      datetime t1=iTime(_Symbol,PERIOD_CURRENT,0)+(datetime)(MathMax(1,InpAuxScaleLength)*tf);
-      datetime t2=t1+(datetime)(2*tf);
-      while(p<=high && aux<100)
-        {
-         PutTrend(g_pfx+"AUX_"+IntegerToString(aux++),win,t1,p,t2,p,InpAuxScaleColor,1,STYLE_SOLID);
-         p+=step;
-        }
-      for(int a=aux;a<100;a++) ObjectDelete(0,g_pfx+"AUX_"+IntegerToString(a));
-     }
-   if(InpShowTimeGrid)
-     {
-      int interval=InpTimeGridMin*60; if(interval<60) interval=60;
-      int v=0;
-      for(int j=first;j<count;j++)
-        {
-         datetime t=g_bars[j].bar_time;
-         if(t%interval>=sec) continue;
-         datetime center=t+center_offset;
-         PutTrend(g_pfx+"VG_"+IntegerToString(v++),win,center,low,center,high,InpTimeGridColor,1,InpTimeGridStyle,true,false);
-        }
-      for(int z=v;z<100;z++) ObjectDelete(0,g_pfx+"VG_"+IntegerToString(z));
-     }
-   PutTrend(g_pfx+"CUR_"+"LINE",win,left,price,right,price,clrSlateGray,1,STYLE_SOLID,false,true);
-   SyncObjects(win,left,right,low,high);
-   double streak_pips=0.0;
-   if(ArraySize(g_ticks)>1) streak_pips=MathAbs(price-g_ticks[ArraySize(g_ticks)-2].price)/g_pip_size;
-   if(InpShowTickInfo)
-     {
-      color info_color=(g_cur_streak>=InpInfoCountThresh ? InpCountHiColor : InpCountNormColor);
-      string direction=(g_cur_dir>0 ? "UP" : (g_cur_dir<0 ? "DN" : "--"));
-      string info=StringFormat("%s %d cnt / %.1f pips",direction,g_cur_streak,streak_pips);
-      PutLabel(g_pfx+"INFO",win,InpInfoX,InpInfoY,info,info_color,9);
-     }
-   else ObjectDelete(0,g_pfx+"INFO");
+
+   PutTrend(g_object_prefix+"PRICE_LINE",window,left,price,right,price,clrSlateGray,1);
+   string state="LIVE  "+IntegerToString(count)+" bars";
+   PutLabel(g_object_prefix+"STATE",window,CORNER_LEFT_UPPER,42,3,state,clrSilver);
+   PutLabel(g_object_prefix+"PRICE",window,CORNER_RIGHT_UPPER,8,3,
+            DoubleToString(price,_Digits),clrWhite);
+   FillScaleBuffers(g_rates_total);
   }
 
 //+------------------------------------------------------------------+
-void UpdateMetrics(double price)
+void ProcessQuote(const MqlTick &tick)
   {
-   double pips=0.0,tps=0.0;
-   int n=ArraySize(g_ticks);
-   if(n>1)
+   if(tick.time<=0) return;
+   double price=ReadPrice(tick);
+   if(price<=0.0) return;
+   if(tick.time_msc>0 && tick.time_msc!=g_last_tick_msc)
      {
-      pips=MathAbs(price-g_ticks[n-2].price)/g_pip_size;
-      double elapsed=(double)(GetTickCount()-g_ticks[n-2].tick_ms)/1000.0;
-      if(elapsed<0.05) elapsed=0.05;
-      tps=(double)g_cur_streak/elapsed;
-     }
-   bool breakout=false;
-   if(n>1)
-     {
-      datetime cutoff=TimeCurrent()-60;
-      double hi=-DBL_MAX,lo=DBL_MAX;
-      for(int i=n-2;i>=0;i--)
+      if(g_last_price>0.0 && price!=g_last_price)
         {
-         if(g_ticks[i].time_sec<cutoff) break;
-         if(g_ticks[i].price>hi) hi=g_ticks[i].price;
-         if(g_ticks[i].price<lo) lo=g_ticks[i].price;
+         int direction=(price>g_last_price ? 1 : -1);
+         if(direction==g_direction) g_streak++;
+         else { g_direction=direction; g_streak=1; }
         }
-      if(g_cur_dir>0 && price>hi) breakout=true;
-      if(g_cur_dir<0 && price<lo) breakout=true;
+      AddPrice(tick.time,price);
+      g_last_tick_msc=tick.time_msc;
+      g_quote_time=tick.time;
+      g_quote_arrival_ms=GetTickCount();
      }
-   int score=0;
-   if(g_cur_streak>=InpInfoCountThresh) score++;
-   if(pips>=InpInfoPipsThresh) score++;
-   if(tps>=2.0 && tps<=6.0) score++;
-   WriteGV(price,pips,tps,breakout,score);
+   WriteGlobals(price);
   }
 
 //+------------------------------------------------------------------+
 int OnInit()
   {
-   g_pip_size=ResolvePipSize();
-   g_pfx="HTSEC_"+IntegerToString((int)ChartID())+"_";
-   g_gv_prefix="HTSEC_SYNC_"+_Symbol+"_";
-   int seconds=InpBarSeconds; if(seconds<1) seconds=1;
+   g_pip_size=(_Digits==3 || _Digits==5 ? _Point*10.0 : _Point);
+   int seconds=BarSeconds();
    g_short_name="S"+IntegerToString(seconds);
+   g_object_prefix="HTSEC_"+IntegerToString((int)ChartID())+"_";
+   g_gv_prefix="HTSEC_SYNC_"+_Symbol+"_";
+
    IndicatorDigits(_Digits);
-   SetIndexBuffer(0,g_buf_hi);
-   SetIndexBuffer(1,g_buf_lo);
-   SetIndexBuffer(2,g_buf_cur);
-   ArraySetAsSeries(g_buf_hi,true);
-   ArraySetAsSeries(g_buf_lo,true);
-   ArraySetAsSeries(g_buf_cur,true);
+   SetIndexBuffer(0,g_scale_high_buffer);
+   SetIndexBuffer(1,g_scale_low_buffer);
+   ArraySetAsSeries(g_scale_high_buffer,true);
+   ArraySetAsSeries(g_scale_low_buffer,true);
    SetIndexStyle(0,DRAW_LINE,STYLE_SOLID,1,clrNONE);
    SetIndexStyle(1,DRAW_LINE,STYLE_SOLID,1,clrNONE);
-   SetIndexStyle(2,DRAW_LINE,STYLE_SOLID,1,clrNONE);
-   SetIndexLabel(0,NULL); SetIndexLabel(1,NULL); SetIndexLabel(2,NULL);
+   SetIndexLabel(0,NULL);
+   SetIndexLabel(1,NULL);
    SetIndexEmptyValue(0,EMPTY_VALUE);
    SetIndexEmptyValue(1,EMPTY_VALUE);
-   SetIndexEmptyValue(2,EMPTY_VALUE);
    IndicatorShortName(g_short_name);
    ArrayResize(g_bars,0);
-   ArrayResize(g_ticks,0);
    EventSetTimer(1);
    return(INIT_SUCCEEDED);
   }
@@ -647,20 +387,10 @@ void OnDeinit(const int reason)
    for(int i=total-1;i>=0;i--)
      {
       string name=ObjectName(0,i);
-      if(StringFind(name,g_pfx)==0) ObjectDelete(0,name);
+      if(StringFind(name,g_object_prefix)==0) ObjectDelete(0,name);
      }
-   if(InpEnableGVSync && StringLen(g_gv_prefix)>0)
-     {
-      GlobalVariableDel(g_gv_prefix+"BID");
-      GlobalVariableDel(g_gv_prefix+"STREAK");
-      GlobalVariableDel(g_gv_prefix+"DIR");
-      GlobalVariableDel(g_gv_prefix+"PIPS");
-      GlobalVariableDel(g_gv_prefix+"TPS");
-      GlobalVariableDel(g_gv_prefix+"BRK60");
-      GlobalVariableDel(g_gv_prefix+"SCORE");
-      GlobalVariableDel(g_gv_prefix+"BAR_SEC");
-      GlobalVariableDel(g_gv_prefix+"UPDATED");
-     }
+   string keys[9]={"BID","STREAK","DIR","PIPS","TPS","BRK60","SCORE","BAR_SEC","UPDATED"};
+   for(int k=0;k<9;k++) GlobalVariableDel(g_gv_prefix+keys[k]);
   }
 
 //+------------------------------------------------------------------+
@@ -671,57 +401,34 @@ int OnCalculate(const int rates_total,const int prev_calculated,
   {
    g_rates_total=rates_total;
    MqlTick tick;
-   if(SymbolInfoTick(_Symbol,tick) && tick.time>0)
-     {
-      double price=ReadLivePrice();
-      if(price>0.0)
-        {
-         AddTickSample(tick.time,(uint)tick.time_msc,price);
-         UpdateMetrics(price);
-        }
-     }
-   double current=ReadLivePrice();
-   if(current>0.0) Render(current);
-   double scale_low,scale_high;
-   if(current>0.0) UpdateScale(current,scale_low,scale_high);
-   else { scale_low=g_scale_lo; scale_high=g_scale_hi; }
-   for(int i=0;i<rates_total;i++)
-     {
-      g_buf_hi[i]=scale_high;
-      g_buf_lo[i]=scale_low;
-      g_buf_cur[i]=current;
-     }
+   if(SymbolInfoTick(_Symbol,tick)) ProcessQuote(tick);
+   if(g_scale_high>0.0 && g_scale_low>0.0) FillScaleBuffers(rates_total);
+   double price=g_last_price;
+   if(price>0.0) Render(price);
    return(rates_total);
   }
 
 //+------------------------------------------------------------------+
 void OnTimer()
   {
-   double price=ReadLivePrice();
-   if(price<=0.0) price=g_last_price;
-   if(price<=0.0) return;
-   datetime now=TimeCurrent();
-   if(g_last_server_time>0)
+   MqlTick tick;
+   if(SymbolInfoTick(_Symbol,tick))
      {
-      uint elapsed=GetTickCount()-g_last_arrival_ms;
-      now=g_last_server_time+(datetime)(elapsed/1000);
+      double price=ReadPrice(tick);
+      if(price>0.0)
+        {
+         datetime sample_time=TimeLocal();
+         if(g_quote_time>0)
+           {
+            uint elapsed=GetTickCount()-g_quote_arrival_ms;
+            sample_time=g_quote_time+(datetime)(elapsed/1000);
+           }
+         if(sample_time>0) AddPrice(sample_time,price);
+         WriteGlobals(price);
+         Render(price);
+         FillScaleBuffers(g_rates_total);
+         ChartRedraw(0);
+        }
      }
-   else if(now<=0) now=TimeLocal();
-   if(now<=0) return;
-   int before=ArraySize(g_bars);
-   AddPriceToBar(now,price);
-   int after=ArraySize(g_bars);
-   if(after>before && after>0) EvaluateSignals(after-1);
-   UpdateMetrics(price);
-   Render(price);
-   double low,high;
-   UpdateScale(price,low,high);
-   for(int i=0;i<g_rates_total;i++)
-     {
-      g_buf_hi[i]=high;
-      g_buf_lo[i]=low;
-      g_buf_cur[i]=price;
-     }
-   ChartRedraw(0);
   }
 //+------------------------------------------------------------------+
