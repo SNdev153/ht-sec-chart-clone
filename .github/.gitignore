@@ -1,0 +1,5 @@
+*.ex4
+*.log
+*.bak
+.DS_Store
+Thumbs.db
