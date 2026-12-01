@@ -314,9 +314,11 @@ int OnInit()
    ArrayResize(g_bars, 0);
    EventSetTimer(1);
 
+   // Use broker/server tick time consistently. TimeLocal() can be ahead of
+   // server time and would make subsequent ticks appear older and be rejected.
    MqlTick tick;
-   if(SymbolInfoTick(_Symbol, tick))
-      AddPrice(TimeLocal(), tick.bid);
+   if(SymbolInfoTick(_Symbol, tick) && tick.time > 0)
+      AddPrice(tick.time, tick.bid);
 
    return(INIT_SUCCEEDED);
 }
@@ -352,8 +354,7 @@ void OnTimer()
    MqlTick tick;
    if(SymbolInfoTick(_Symbol, tick))
    {
-      datetime now = tick.time;
-      AddPrice(now, tick.bid);
+      AddPrice(tick.time, tick.bid);
       Render();
       ChartRedraw(0);
    }
